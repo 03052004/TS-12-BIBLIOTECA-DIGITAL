@@ -1,0 +1,120 @@
+import json  # Importa la librería JSON para poder leer y escribir archivos en formato JSON.
+
+
+# Clase que representa un libro
+class Libro:
+    def __init__(self, isbn, titulo, autor, categoria, prestado=False):
+        # Constructor de la clase Libro
+        self.isbn = isbn  # Guarda el ISBN del libro
+        self.titulo = titulo  # Guarda el título del libro
+        self.autor = autor  # Guarda el autor del libro
+        self.categoria = categoria  # Guarda la categoría del libro
+        self.prestado = prestado  # Indica si el libro está prestado o disponible
+
+    def to_dict(self):
+        # Convierte los atributos del libro en un diccionario para poder guardarlo en JSON
+        return {
+            "isbn": self.isbn,
+            "titulo": self.titulo,
+            "autor": self.autor,
+            "categoria": self.categoria,
+            "prestado": self.prestado
+        }
+
+
+# Clase que representa la biblioteca y gestiona los libros
+class Biblioteca:
+    def __init__(self, archivo_json='biblioteca.json'):
+        # Constructor de la clase Biblioteca
+        self.archivo_json = archivo_json  # Nombre del archivo JSON donde se guardarán los libros
+        self.libros = self.cargar_libros()  # Carga los libros existentes desde el archivo JSON
+
+    def cargar_libros(self):
+        # Carga los libros desde el archivo JSON
+        try:
+            with open(self.archivo_json, 'r') as archivo:
+                datos_libros = json.load(archivo)  # Lee los datos JSON y los carga en un diccionario
+                # Convierte cada diccionario en un objeto Libro usando su ISBN como clave
+                return {isbn: Libro(**datos) for isbn, datos in datos_libros.items()}
+        except FileNotFoundError:
+            # Si no existe el archivo, retorna un diccionario vacío
+            return {}
+
+    def guardar_libros(self):
+        # Guarda los libros en el archivo JSON
+        with open(self.archivo_json, 'w') as archivo:
+            # Convierte los objetos Libro a diccionarios y los guarda en el archivo JSON
+            json.dump({isbn: libro.to_dict() for isbn, libro in self.libros.items()}, archivo, indent=4)
+
+    def añadir_libro(self, libro):
+        # Añade un libro a la biblioteca
+        self.libros[libro.isbn] = libro  # Agrega el libro al diccionario usando ISBN como clave
+        self.guardar_libros()  # Guarda los cambios en el archivo JSON
+
+    def prestar_libro(self, isbn):
+        # Marca un libro como prestado
+        libro = self.libros.get(isbn)  # Busca el libro por ISBN
+        if libro and not libro.prestado:  # Si existe y está disponible
+            libro.prestado = True  # Marca como prestado
+            self.guardar_libros()  # Guarda los cambios
+            print(f"Libro {isbn} prestado con éxito.")
+        else:
+            # Si no existe o ya está prestado
+            print("Libro no disponible para préstamo.")
+
+    def devolver_libro(self, isbn):
+        # Marca un libro como devuelto
+        libro = self.libros.get(isbn)  # Busca el libro por ISBN
+        if libro and libro.prestado:  # Si existe y estaba prestado
+            libro.prestado = False  # Marca como disponible
+            self.guardar_libros()  # Guarda los cambios
+            print(f"Libro {isbn} devuelto con éxito.")
+        else:
+            # Si no existe o no estaba prestado
+            print("Error en la devolución del libro.")
+
+    def mostrar_libros(self):
+        # Muestra todos los libros de la biblioteca
+        for libro in self.libros.values():
+            estado = "Prestado" if libro.prestado else "Disponible"  # Determina el estado
+            print(f"{libro.isbn}: {libro.titulo} por {libro.autor} - {estado}")
+
+
+# Función que despliega el menú y gestiona la interacción con el usuario
+def menu():
+    biblioteca = Biblioteca()  # Crea la biblioteca y carga los libros desde JSON
+    while True:
+        # Muestra las opciones del menú
+        print("\n1. Añadir Libro\n2. Mostrar Libros\n3. Prestar Libro\n4. Devolver Libro\n5. Salir")
+        opcion = input("Seleccione una opción: ")  # Pide al usuario una opción
+
+        if opcion == '1':  # Añadir libro
+            isbn = input("ISBN: ")
+            titulo = input("Título: ")
+            autor = input("Autor: ")
+            categoria = input("Categoría: ")
+            libro = Libro(isbn, titulo, autor, categoria)  # Crea el libro
+            biblioteca.añadir_libro(libro)  # Lo añade a la biblioteca
+
+        elif opcion == '2':  # Mostrar libros
+            biblioteca.mostrar_libros()
+
+        elif opcion == '3':  # Prestar libro
+            isbn = input("ISBN del libro a prestar: ")
+            biblioteca.prestar_libro(isbn)
+
+        elif opcion == '4':  # Devolver libro
+            isbn = input("ISBN del libro a devolver: ")
+            biblioteca.devolver_libro(isbn)
+
+        elif opcion == '5':  # Salir del programa
+            print("Saliendo del sistema...")
+            break  # Termina el bucle
+
+        else:
+            print("Opción no válida. Intente de nuevo.")  # Mensaje para opción incorrecta
+
+
+# Punto de entrada del programa
+if __name__ == "__main__":
+    menu()  # Llama a la función menú para iniciar el sistema
